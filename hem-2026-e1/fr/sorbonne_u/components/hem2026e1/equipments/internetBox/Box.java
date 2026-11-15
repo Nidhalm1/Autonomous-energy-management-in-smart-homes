@@ -47,16 +47,25 @@ import fr.sorbonne_u.alasca.physical_data.TimedMeasure;
 
 // -----------------------------------------------------------------------------
 /**
- * The class <code>Box</code> implements a Box component.
+ * The class <code>Box</code> implements an internet box component.
  *
  * <p><strong>Description</strong></p>
- * 
+ *
+ * <p>
+ * The internet box is a simple appliance (type "S"): its power depends only
+ * on its mode (see {@code BoxConfigurationI}). The user can switch it on and
+ * off, and both the user and the household energy manager can change its
+ * mode. When the Box is switched on, it starts in {@code DEFAULT_MODE}.
+ * </p>
+ *
  * <p><strong>Implementation Invariants</strong></p>
- * 
+ *
  * <pre>
  * invariant	{@code currentState != null}
- * invariant	{@code currentPowerLevel == null || currentPowerLevel.getMeasurementUnit().equals(POWER_UNIT)}
- * invariant	{@code currentPowerLevel == null || currentPowerLevel.getData() >= 0.0 && currentPowerLevel.getData() <= MAX_POWER_LEVEL.getData()}
+ * invariant	{@code currentMode >= MIN_MODE && currentMode <= MAX_MODE}
+ * invariant	{@code currentPowerLevel != null && currentPowerLevel.getMeasurementUnit().equals(POWER_UNIT)}
+ * invariant	{@code currentPowerLevel.getData() >= 0.0 && currentPowerLevel.getData() <= MAX_POWER_LEVEL.getData()}
+ * invariant	{@code currentPowerLevel.getData() == BoxConfigurationI.modePower(currentMode).getData()}
  * </pre>
  * 
  * <p><strong>Invariants</strong></p>
@@ -69,9 +78,11 @@ import fr.sorbonne_u.alasca.physical_data.TimedMeasure;
  * invariant	{@code Y_RELATIVE_POSITION >= 0}
  * </pre>
  * 
- * <p>Created on : 2023-09-18</p>
+ * <p>Based on the Heater example by Jacques Malenfant.</p>
  * 
- * @author	<a href="mailto:Jacques.Malenfant@lip6.fr">Jacques Malenfant</a>
+ * <p>Created on : 2026-11-15</p>
+ * 
+ * @author	Nidhal
  */
 @OfferedInterfaces(offered={BoxUserJava4CI.class,
 							BoxExternalControlJava4CI.class})
@@ -89,9 +100,9 @@ implements	BoxUserI
 	 *
 	 * <p><strong>Description</strong></p>
 	 * 
-	 * <p>Created on : 2021-09-10</p>
+	 * <p>Created on : 2026-11-15</p>
 	 * 
-	 * @author	<a href="mailto:Jacques.Malenfant@lip6.fr">Jacques Malenfant</a>
+	 * @author	Nidhal
 	 */
 	public static enum	BoxState
 	{
@@ -136,8 +147,12 @@ implements	BoxUserI
 
 	/** current state (on, off) of the Box.								*/
 	protected BoxState				currentState;
-	/**	current power level of the Box.									*/
+	/**	current power level of the Box; always the power of
+	 *  {@code currentMode}.												*/
 	protected TimedMeasure<Double>		currentPowerLevel;
+	/** current mode of the Box: 1 (STANDBY), 2 (WIFI) or 3
+	 *  (WIFI_AND_STORAGE).													*/
+	protected int						currentMode;
 
 	// -------------------------------------------------------------------------
 	// Invariants
@@ -167,19 +182,32 @@ implements	BoxUserI
 				Box.class, h,
 				"h.currentState != null");
 		ret &= AssertionChecking.checkImplementationInvariant(
-				h.currentPowerLevel == null ||
+				h.currentMode >= MIN_MODE && h.currentMode <= MAX_MODE,
+				Box.class, h,
+				"currentMode >= MIN_MODE && currentMode <= MAX_MODE");
+		ret &= AssertionChecking.checkImplementationInvariant(
+				h.currentPowerLevel != null &&
 					h.currentPowerLevel.getMeasurementUnit().equals(POWER_UNIT),
 				Box.class, h,
-				"currentPowerLevel == null || currentPowerLevel."
+				"currentPowerLevel != null && currentPowerLevel."
 				+ "getMeasurementUnit().equals(POWER_UNIT)");
 		ret &= AssertionChecking.checkImplementationInvariant(
-				h.currentPowerLevel.getData() >= 0.0 &&
-							h.currentPowerLevel.getData() <=
-													MAX_POWER_LEVEL.getData(),
+				h.currentPowerLevel != null &&
+					h.currentPowerLevel.getData() >= 0.0 &&
+					h.currentPowerLevel.getData() <= MAX_POWER_LEVEL.getData(),
 				Box.class, h,
 				"currentPowerLevel.getData() >= 0.0 && "
 				+ "currentPowerLevel.getData() <= "
 				+ "MAX_POWER_LEVEL.getData()");
+		ret &= AssertionChecking.checkImplementationInvariant(
+				h.currentPowerLevel != null &&
+					h.currentMode >= MIN_MODE && h.currentMode <= MAX_MODE &&
+					h.currentPowerLevel.getData().doubleValue() ==
+						BoxConfigurationI.modePower(h.currentMode).
+													getData().doubleValue(),
+				Box.class, h,
+				"currentPowerLevel.getData() == "
+				+ "BoxConfigurationI.modePower(currentMode).getData()");
 		return ret;
 	}
 
@@ -348,11 +376,7 @@ implements	BoxUserI
 		assert	BoxExternalControlInboundPortURI != null && !BoxExternalControlInboundPortURI.isEmpty();
 
 		this.currentState = BoxState.OFF;
-		this.currentPowerLevel =
-			new TimedMeasure<>(
-					new Measure<>(
-							MAX_POWER_LEVEL.getData(),
-							MAX_POWER_LEVEL.getMeasurementUnit()));
+		this.updateMode(DEFAULT_MODE);
 
 		this.hip = new BoxUserJava4InboundPort(BoxUserInboundPortURI, this);
 		this.hip.publishPort();
@@ -372,6 +396,46 @@ implements	BoxUserI
 						"Box.implementationInvariants(this)");
 		assert	Box.invariants(this) :
 				new InvariantException("Box.invariants(this)");
+	}
+
+	// -------------------------------------------------------------------------
+	// Internal methods
+	// -------------------------------------------------------------------------
+
+	/**
+	 * put the Box in the mode {@code newMode} and set its current power level
+	 * to the power of this mode.
+	 *
+	 * <p><strong>Contract</strong></p>
+	 *
+	 * <pre>
+	 * pre	{@code newMode >= MIN_MODE && newMode <= MAX_MODE}
+	 * post	{@code currentMode == newMode}
+	 * post	{@code currentPowerLevel.getData() == BoxConfigurationI.modePower(newMode).getData()}
+	 * </pre>
+	 *
+	 * @param newMode	the new mode of the Box.
+	 */
+	protected void		updateMode(int newMode)
+	{
+		assert	newMode >= MIN_MODE && newMode <= MAX_MODE :
+				new PreconditionException(
+						"newMode >= MIN_MODE && newMode <= MAX_MODE");
+
+		Measure<Double> power = BoxConfigurationI.modePower(newMode);
+		this.currentMode = newMode;
+		this.currentPowerLevel =
+				new TimedMeasure<>(
+						new Measure<>(power.getData(),
+									  power.getMeasurementUnit()));
+
+		assert	this.currentMode == newMode :
+				new PostconditionException("currentMode == newMode");
+		assert	this.currentPowerLevel.getData().doubleValue() ==
+										power.getData().doubleValue() :
+				new PostconditionException(
+						"currentPowerLevel.getData() == "
+						+ "BoxConfigurationI.modePower(newMode).getData()");
 	}
 
 	// -------------------------------------------------------------------------
@@ -423,8 +487,14 @@ implements	BoxUserI
 		assert	!this.on() : new PreconditionException("!on()");
 
 		this.currentState = BoxState.ON;
+		this.updateMode(DEFAULT_MODE);
 
 		assert	 this.on() : new PostconditionException("on()");
+		assert	this.getMode() == DEFAULT_MODE :
+				new PostconditionException("getMode() == DEFAULT_MODE");
+		assert	Box.implementationInvariants(this) :
+				new ImplementationInvariantException(
+						"Box.implementationInvariants(this)");
 	}
 
 	/**
@@ -486,45 +556,64 @@ implements	BoxUserI
 							"return.getMeasure().getData() >= 0.0 && "
 							+ "return.getMeasure().getData() <= "
 							+ "getMaxPowerLevel().getData()");
+		assert	ret.getMeasure().getData().doubleValue() ==
+					BoxConfigurationI.modePower(this.currentMode).
+												getData().doubleValue() :
+				new PostconditionException(
+							"return.getMeasure().getData() == "
+							+ "BoxConfigurationI.modePower(getMode()).getData()");
 
 		return ret;
 	}
 
 	/**
-	 * @see fr.sorbonne_u.components.hem2026e1.equipments.internetBox.BoxExternalControlI#setCurrentPowerLevel(fr.sorbonne_u.alasca.physical_data.Measure)
+	 * @see fr.sorbonne_u.components.hem2026e1.equipments.internetBox.BoxExternalControlI#getMode()
 	 */
 	@Override
-	public void			setCurrentPowerLevel(Measure<Double> powerLevel)
+	public int			getMode()
 	{
 		if (Box.VERBOSE) {
-			this.traceMessage("Box sets its power level to " + 
-														powerLevel + ".\n");
+			this.traceMessage("Box returns its mode " + this.currentMode +
+							  ".\n");
+		}
+
+		int ret = this.currentMode;
+
+		assert	ret >= MIN_MODE && ret <= MAX_MODE :
+				new PostconditionException(
+						"return >= MIN_MODE && return <= MAX_MODE");
+
+		return ret;
+	}
+
+	/**
+	 * @see fr.sorbonne_u.components.hem2026e1.equipments.internetBox.BoxExternalControlI#setMode(int)
+	 */
+	@Override
+	public void			setMode(int mode)
+	{
+		if (Box.VERBOSE) {
+			this.traceMessage("Box sets its mode to " + mode + ".\n");
 		}
 
 		assert	this.on() : new PreconditionException("on()");
-		assert	powerLevel != null && powerLevel.getData() >= 0.0 &&
-							powerLevel.getMeasurementUnit().equals(POWER_UNIT) :
+		assert	mode >= MIN_MODE && mode <= MAX_MODE :
 				new PreconditionException(
-						"powerLevel != null && powerLevel.getData() >= 0.0 && "
-						+ "powerLevel.getMeasurementUnit().equals(POWER_UNIT)");
+						"mode >= MIN_MODE && mode <= MAX_MODE");
 
-		if (powerLevel.getData() <= getMaxPowerLevel().getData()) {
-			this.currentPowerLevel = new TimedMeasure<Double>(powerLevel);
-		} else {
-			this.currentPowerLevel =
-					new TimedMeasure<Double>(
-							new Measure<>(
-									MAX_POWER_LEVEL.getData(),
-									MAX_POWER_LEVEL.getMeasurementUnit()));
-		}
+		this.updateMode(mode);
 
-		assert	powerLevel.getData() > getMaxPowerLevel().getData() ||
-						getCurrentPowerLevel().getMeasure().getData() ==
-														powerLevel.getData() :
+		assert	this.getMode() == mode :
+				new PostconditionException("getMode() == mode");
+		assert	this.getCurrentPowerLevel().getMeasure().getData().
+					doubleValue() ==
+						BoxConfigurationI.modePower(mode).getData().doubleValue() :
 				new PostconditionException(
-						"powerLevel.getData() > getMaxPowerLevel().getData() "
-						+ "|| getCurrentPowerLevel().getData() == "
-						+ "powerLevel.getData()");
+						"getCurrentPowerLevel().getMeasure().getData() == "
+						+ "BoxConfigurationI.modePower(mode).getData()");
+		assert	Box.implementationInvariants(this) :
+				new ImplementationInvariantException(
+						"Box.implementationInvariants(this)");
 	}
 }
 // -----------------------------------------------------------------------------

@@ -60,9 +60,11 @@ import fr.sorbonne_u.alasca.physical_data.TimedMeasure;
  * invariant	{@code true}	// no more invariant
  * </pre>
  * 
- * <p>Created on : 2025-09-22</p>
+ * <p>Based on the Heater example by Jacques Malenfant.</p>
  * 
- * @author	<a href="mailto:Jacques.Malenfant@lip6.fr">Jacques Malenfant</a>
+ * <p>Created on : 2026-11-15</p>
+ * 
+ * @author	Nidhal
  */
 public class			BoxUserInboundPort
 extends		AbstractInboundPort
@@ -226,16 +228,25 @@ implements	BoxUserCI
 	}
 
 	/**
-	 * @see fr.sorbonne_u.components.hem2026e1.equipments.internetBox.BoxUserCI#setCurrentPowerLevel(fr.sorbonne_u.alasca.physical_data.Measure)
+	 * @see fr.sorbonne_u.components.hem2026e1.equipments.internetBox.BoxUserCI#getMode()
 	 */
 	@Override
-	public void			setCurrentPowerLevel(Measure<Double> powerLevel)
-	throws Exception
+	public int			getMode() throws Exception
+	{
+		return this.getOwner().handleRequest(
+				o -> ((BoxUserI)o).getMode());
+	}
+
+	/**
+	 * @see fr.sorbonne_u.components.hem2026e1.equipments.internetBox.BoxUserCI#setMode(int)
+	 */
+	@Override
+	public void			setMode(int mode) throws Exception
 	{
 		this.getOwner().handleRequest(
-				o -> { ((BoxUserI)o).setCurrentPowerLevel(powerLevel);
+				o -> {	((BoxUserI)o).setMode(mode);
 						return null;
-				});
+					 });
 	}
 
 	/**

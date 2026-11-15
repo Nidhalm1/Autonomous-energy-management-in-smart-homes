@@ -34,9 +34,7 @@ package fr.sorbonne_u.components.hem2026e1.equipments.internetBox.connections;
 // knowledge of the CeCILL-C license and that you accept its terms.
 
 import fr.sorbonne_u.components.ComponentI;
-import fr.sorbonne_u.components.hem2026e1.equipments.internetBox.Box;
 import fr.sorbonne_u.components.hem2026e1.equipments.internetBox.BoxExternalControlJava4CI;
-import fr.sorbonne_u.alasca.physical_data.Measure;
 
 // -----------------------------------------------------------------------------
 /**
@@ -57,9 +55,11 @@ import fr.sorbonne_u.alasca.physical_data.Measure;
  * invariant	{@code true}	// no more invariant
  * </pre>
  * 
- * <p>Created on : 2025-09-22</p>
+ * <p>Based on the Heater example by Jacques Malenfant.</p>
  * 
- * @author	<a href="mailto:Jacques.Malenfant@lip6.fr">Jacques Malenfant</a>
+ * <p>Created on : 2026-11-15</p>
+ * 
+ * @author	Nidhal
  */
 public class			BoxExternalControlJava4InboundPort
 extends		BoxExternalControlInboundPort
@@ -129,17 +129,6 @@ implements	BoxExternalControlJava4CI
 	public double		getMaxPowerLevelJava4() throws Exception
 	{
 		return this.getMaxPowerLevel().getData();
-	}
-
-	/**
-	 * @see fr.sorbonne_u.components.hem2026e1.equipments.internetBox.BoxExternalControlJava4CI#setCurrentPowerLevelJava4(double)
-	 */
-	@Override
-	public void			setCurrentPowerLevelJava4(double powerLevel)
-	throws Exception
-	{
-		this.setCurrentPowerLevel(
-					new Measure<Double>(powerLevel, Box.POWER_UNIT));
 	}
 
 	/**

@@ -17,7 +17,7 @@ package fr.sorbonne_u.components.hem2026e1.equipments.internetBox;
 // modify and redistribute granted by the license, users are provided only
 // with a limited warranty  and the software's author,  the holder of the
 // economic rights,  and the successive licensors  have only  limited
-// liability. 
+// liability.
 //
 // In this respect, the user's attention is drawn to the risks associated
 // with loading,  using,  modifying and/or developing or reproducing the
@@ -26,9 +26,9 @@ package fr.sorbonne_u.components.hem2026e1.equipments.internetBox;
 // therefore means  that it is reserved for developers  and  experienced
 // professionals having in-depth computer knowledge. Users are therefore
 // encouraged to load and test the software's suitability as regards their
-// requirements in conditions enabling the security of their systems and/or 
-// data to be ensured and,  more generally, to use and operate it in the 
-// same conditions as regards security. 
+// requirements in conditions enabling the security of their systems and/or
+// data to be ensured and,  more generally, to use and operate it in the
+// same conditions as regards security.
 //
 // The fact that you are presently reading this means that you have had
 // knowledge of the CeCILL-C license and that you accept its terms.
@@ -44,16 +44,26 @@ import fr.sorbonne_u.exceptions.PreconditionException;
  * signatures of service implementations accessible to the external controller.
  *
  * <p><strong>Description</strong></p>
- * 
+ *
+ * <p>
+ * The power of the Box is not set directly: the external controller (and the
+ * user) choose a mode with {@code setMode}, and the power is the power of
+ * this mode (see {@code BoxConfigurationI.modePower}).
+ * </p>
+ *
  * <p><strong>Invariants</strong></p>
- * 
+ *
  * <pre>
+ * invariant	{@code getMode() >= MIN_MODE && getMode() <= MAX_MODE}
  * invariant	{@code !on() || getCurrentPowerLevel().getData() <= getMaxPowerLevel().getData()}
+ * invariant	{@code !on() || getCurrentPowerLevel().getData() == BoxConfigurationI.modePower(getMode()).getData()}
  * </pre>
- * 
- * <p>Created on : 2023-09-18</p>
- * 
- * @author	<a href="mailto:Jacques.Malenfant@lip6.fr">Jacques Malenfant</a>
+ *
+ * <p>Based on the Heater example by Jacques Malenfant.</p>
+ *
+ * <p>Created on : 2026-11-15</p>
+ *
+ * @author	Nidhal
  */
 public interface		BoxExternalControlI
 extends		BoxStateI
@@ -64,9 +74,9 @@ extends		BoxStateI
 
 	/**
 	 * return true if the static invariants are observed, false otherwise.
-	 * 
+	 *
 	 * <p><strong>Contract</strong></p>
-	 * 
+	 *
 	 * <pre>
 	 * pre	{@code true}	// no precondition.
 	 * post	{@code true}	// no postcondition.
@@ -83,9 +93,9 @@ extends		BoxStateI
 
 	/**
 	 * return true if the invariants are observed, false otherwise.
-	 * 
+	 *
 	 * <p><strong>Contract</strong></p>
-	 * 
+	 *
 	 * <pre>
 	 * pre	{@code instance != null}
 	 * post	{@code true}	// no postcondition.
@@ -101,11 +111,23 @@ extends		BoxStateI
 		boolean ret = true;
 		ret &= BoxExternalControlI.staticInvariants();
 		ret &= AssertionChecking.checkInvariant(
+				instance.getMode() >= MIN_MODE && instance.getMode() <= MAX_MODE,
+				BoxExternalControlI.class, instance,
+				"getMode() >= MIN_MODE && getMode() <= MAX_MODE");
+		ret &= AssertionChecking.checkInvariant(
 				!instance.on() || instance.getCurrentPowerLevel().getData() <=
 									instance.getMaxPowerLevel().getData(),
 				BoxExternalControlI.class, instance,
 				"!on() || getCurrentPowerLevel().getData() <= "
 				+ "getMaxPowerLevel().getData()");
+		ret &= AssertionChecking.checkInvariant(
+				!instance.on() ||
+					instance.getCurrentPowerLevel().getData().doubleValue() ==
+						BoxConfigurationI.modePower(instance.getMode()).
+													getData().doubleValue(),
+				BoxExternalControlI.class, instance,
+				"!on() || getCurrentPowerLevel().getData() == "
+				+ "BoxConfigurationI.modePower(getMode()).getData()");
 		return ret;
 	}
 
@@ -116,9 +138,9 @@ extends		BoxStateI
 	/**
 	 * return the maximum power of the Box in the power unit used by the
 	 * Box.
-	 * 
+	 *
 	 * <p><strong>Contract</strong></p>
-	 * 
+	 *
 	 * <pre>
 	 * pre	{@code on()}
 	 * post	{@code return != null && return.getData() > 0.0 && return.getMeasurementUnit().equals(POWER_UNIT)}
@@ -130,14 +152,15 @@ extends		BoxStateI
 
 	/**
 	 * return the current power level of the Box in the power unit used by
-	 * the Box.
-	 * 
+	 * the Box; it is the power of the current mode.
+	 *
 	 * <p><strong>Contract</strong></p>
-	 * 
+	 *
 	 * <pre>
 	 * pre	{@code on()}
 	 * post	{@code return != null && return.getMeasure().getMeasurementUnit().equals(POWER_UNIT)}
 	 * post	{@code return.getMeasure().getData() >= 0.0 && return.getMeasure().getData() <= getMaxPowerLevel().getData()}
+	 * post	{@code return.getMeasure().getData() == BoxConfigurationI.modePower(getMode()).getData()}
 	 * </pre>
 	 *
 	 * @return				the current power level of the Box.
@@ -145,21 +168,35 @@ extends		BoxStateI
 	public TimedMeasure<Double>	getCurrentPowerLevel();
 
 	/**
-	 * set the power level of the Box; if
-	 * {@code powerLevel.getData() > getMaxPowerLevel().getData()} then set the
-	 * power level to the maximum.
-	 * 
+	 * return the current mode of the Box; the Box keeps its mode when it is
+	 * switched off.
+	 *
 	 * <p><strong>Contract</strong></p>
-	 * 
+	 *
 	 * <pre>
-	 * pre	{@code on()}
-	 * pre	{@code powerLevel != null && powerLevel.getData() >= 0.0 && powerLevel.getMeasurementUnit().equals(POWER_UNIT)}
-	 * post	{@code powerLevel.getData() > getMaxPowerLevel().getData() || getCurrentPowerLevel().getData() == powerLevel.getData()}
-	 * post	{@code powerLevel.getData() <= getMaxPowerLevel().getData() || getCurrentPowerLevel().getData() == Box.MAX_POWER_LEVEL.getData()}
+	 * pre	{@code true}	// no precondition.
+	 * post	{@code return >= MIN_MODE && return <= MAX_MODE}
 	 * </pre>
 	 *
-	 * @param powerLevel	the powerLevel to be set.
+	 * @return				the current mode of the Box.
 	 */
-	public void			setCurrentPowerLevel(Measure<Double> powerLevel);
+	public int			getMode();
+
+	/**
+	 * set the mode of the Box; the power of the Box becomes the power of
+	 * this mode.
+	 *
+	 * <p><strong>Contract</strong></p>
+	 *
+	 * <pre>
+	 * pre	{@code on()}
+	 * pre	{@code mode >= MIN_MODE && mode <= MAX_MODE}
+	 * post	{@code getMode() == mode}
+	 * post	{@code getCurrentPowerLevel().getMeasure().getData() == BoxConfigurationI.modePower(mode).getData()}
+	 * </pre>
+	 *
+	 * @param mode			the new mode of the Box.
+	 */
+	public void			setMode(int mode);
 }
 // -----------------------------------------------------------------------------

@@ -49,9 +49,11 @@ import fr.sorbonne_u.exceptions.PreconditionException;
  * invariant	{@code true}	// no more invariant
  * </pre>
  * 
- * <p>Created on : 2023-09-18</p>
+ * <p>Based on the Heater example by Jacques Malenfant.</p>
  * 
- * @author	<a href="mailto:Jacques.Malenfant@lip6.fr">Jacques Malenfant</a>
+ * <p>Created on : 2026-11-15</p>
+ * 
+ * @author	Nidhal
  */
 public interface		BoxUserI
 extends		BoxExternalControlI
@@ -87,13 +89,14 @@ extends		BoxExternalControlI
 	// -------------------------------------------------------------------------
 
 	/**
-	 * switch on the Box.
+	 * switch on the Box; its mode becomes the default mode.
 	 * 
 	 * <p><strong>Contract</strong></p>
 	 * 
 	 * <pre>
 	 * pre	{@code !on()}
 	 * post	{@code on()}
+	 * post	{@code getMode() == DEFAULT_MODE}
 	 * </pre>
 	 *
 	 */

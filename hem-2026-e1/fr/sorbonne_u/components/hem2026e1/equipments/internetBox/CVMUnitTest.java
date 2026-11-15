@@ -54,9 +54,11 @@ import fr.sorbonne_u.components.AbstractComponent;
  * invariant	{@code true}	// no more invariant
  * </pre>
  * 
- * <p>Created on : 2021-09-13</p>
+ * <p>Based on the Heater example by Jacques Malenfant.</p>
  * 
- * @author	<a href="mailto:Jacques.Malenfant@lip6.fr">Jacques Malenfant</a>
+ * <p>Created on : 2026-11-15</p>
+ * 
+ * @author	Nidhal
  */
 public class			CVMUnitTest
 extends		AbstractCVM

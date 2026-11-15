@@ -40,16 +40,23 @@ package fr.sorbonne_u.components.hem2026e1.equipments.internetBox;
  * in Java 4.
  *
  * <p><strong>Description</strong></p>
- * 
+ *
+ * <p>
+ * {@code getMode()} and {@code setMode(int)} only use {@code int}, so they
+ * can already be used in Java 4 and need no Java 4 version.
+ * </p>
+ *
  * <p><strong>Invariants</strong></p>
  * 
  * <pre>
  * invariant	{@code true}	// no more invariant
  * </pre>
  * 
- * <p>Created on : 2025-09-18</p>
+ * <p>Based on the Heater example by Jacques Malenfant.</p>
  * 
- * @author	<a href="mailto:Jacques.Malenfant@lip6.fr">Jacques Malenfant</a>
+ * <p>Created on : 2026-11-15</p>
+ * 
+ * @author	Nidhal
  */
 public interface		BoxExternalControlJava4CI
 extends		BoxExternalControlCI
@@ -69,24 +76,6 @@ extends		BoxExternalControlCI
 	 * @throws Exception	<i>to do</i>.
 	 */
 	public double		getMaxPowerLevelJava4() throws Exception;
-
-	/**
-	 * set the current power level by calling the synonymous method
-	 * {@code setCurrentPowerLevel(Measure<Double> powerLevel)};
-	 * 
-	 * <p><strong>Contract</strong></p>
-	 * 
-	 * <pre>
-	 * pre	{@code powerLevel >= 0.0}
-	 * post	{@code powerLevel > getMaxPowerLevelJava4() || getCurrentPowerLevelJava4() == powerLevel}
-	 * post	{@code powerLevel <= getMaxPowerLevelJava4() || getCurrentPowerLevelJava4() == Box.MAX_POWER_LEVEL.getData()}
-	 * </pre>
-	 *
-	 * @param powerLevel	new power level in watts.
-	 * @throws Exception	<i>to do</i>.
-	 */
-	public void			setCurrentPowerLevelJava4(double powerLevel)
-	throws Exception;
 
 	/**
 	 * get the current power level by calling the synonymous method

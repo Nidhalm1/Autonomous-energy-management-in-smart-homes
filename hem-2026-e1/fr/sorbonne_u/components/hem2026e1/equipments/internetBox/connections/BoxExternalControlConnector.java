@@ -56,9 +56,11 @@ import fr.sorbonne_u.alasca.physical_data.TimedMeasure;
  * invariant	{@code true}	// no more invariant
  * </pre>
  * 
- * <p>Created on : 2023-09-19</p>
+ * <p>Based on the Heater example by Jacques Malenfant.</p>
  * 
- * @author	<a href="mailto:Jacques.Malenfant@lip6.fr">Jacques Malenfant</a>
+ * <p>Created on : 2026-11-15</p>
+ * 
+ * @author	Nidhal
  */
 public class			BoxExternalControlConnector
 extends		AbstractConnector
@@ -83,14 +85,21 @@ implements	BoxExternalControlCI
 	}
 
 	/**
-	 * @see fr.sorbonne_u.components.hem2026e1.equipments.internetBox.BoxExternalControlCI#setCurrentPowerLevel(fr.sorbonne_u.alasca.physical_data.Measure)
+	 * @see fr.sorbonne_u.components.hem2026e1.equipments.internetBox.BoxExternalControlCI#getMode()
 	 */
 	@Override
-	public void			setCurrentPowerLevel(Measure<Double> powerLevel)
-	throws Exception
+	public int			getMode() throws Exception
 	{
-		((BoxExternalControlCI)this.offering).
-										setCurrentPowerLevel(powerLevel);
+		return ((BoxExternalControlCI)this.offering).getMode();
+	}
+
+	/**
+	 * @see fr.sorbonne_u.components.hem2026e1.equipments.internetBox.BoxExternalControlCI#setMode(int)
+	 */
+	@Override
+	public void			setMode(int mode) throws Exception
+	{
+		((BoxExternalControlCI)this.offering).setMode(mode);
 	}
 
 	/**
