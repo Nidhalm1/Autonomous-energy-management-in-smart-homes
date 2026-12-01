@@ -82,6 +82,7 @@ import java.text.NumberFormat;
  *   <ul>
  *   <li>name = {@code currentHeaterIntensity}, type = {@code Double}</li>
  *   <li>name = {@code currentHairDryerIntensity}, type = {@code Double}</li>
+ *   <li>name = {@code currentBoxIntensity}, type = {@code Double}</li>
  *   <li>name = {@code solarPanelOutputPower}, type = {@code Double}</li>
  *   <li>name = {@code batteriesInputPower}, type = {@code Double}</li>
  *   <li>name = {@code batteriesOutputPower}, type = {@code Double}</li>
@@ -128,6 +129,8 @@ import java.text.NumberFormat;
 	{@ModelImportedVariable(name = "currentHeaterIntensity",
 							type = Double.class),
 	 @ModelImportedVariable(name = "currentHairDryerIntensity",
+	 						type = Double.class),
+	 @ModelImportedVariable(name = "currentBoxIntensity",
 	 						type = Double.class),
 	 @ModelImportedVariable(name = "solarPanelOutputPower",
 	 						type = Double.class),
@@ -214,6 +217,9 @@ extends		AtomicHIOA
 	/** current intensity of the hair dryer in amperes.						*/
 	@ImportedVariable(type = Double.class)
 	protected Value<Double>			currentHairDryerIntensity;
+	/** current intensity of the internet box in amperes.					*/
+	@ImportedVariable(type = Double.class)
+	protected Value<Double>			currentBoxIntensity;
 
 	/** current total power production of the house in the power unit
 	 *  defined by the electric meter.										*/
@@ -476,7 +482,8 @@ extends		AtomicHIOA
 		// simple sum of all incoming intensities
 		return this.batteriesInputPower.getValue()
 					+ this.currentHairDryerIntensity.getValue()
-						+ this.currentHeaterIntensity.getValue();
+						+ this.currentHeaterIntensity.getValue()
+							+ this.currentBoxIntensity.getValue();
 	}
 
 	/**
@@ -559,7 +566,8 @@ extends		AtomicHIOA
 		if (!this.currentIntensity.isInitialised()
 				&& this.batteriesInputPower.isInitialised()
 				&& this.currentHairDryerIntensity.isInitialised()
-				&& this.currentHeaterIntensity.isInitialised()) {
+				&& this.currentHeaterIntensity.isInitialised()
+				&& this.currentBoxIntensity.isInitialised()) {
 			double i = this.computeTotalIntensity();
 			this.currentIntensity.initialise(i);
 			this.cumulativeConsumption.initialise(0.0);

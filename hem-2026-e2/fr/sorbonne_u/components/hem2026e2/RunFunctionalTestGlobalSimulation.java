@@ -59,6 +59,15 @@ import fr.sorbonne_u.components.hem2026e2.equipments.hairdryer.mil.events.SetHig
 import fr.sorbonne_u.components.hem2026e2.equipments.hairdryer.mil.events.SetLowHairDryer;
 import fr.sorbonne_u.components.hem2026e2.equipments.hairdryer.mil.events.SwitchOffHairDryer;
 import fr.sorbonne_u.components.hem2026e2.equipments.hairdryer.mil.events.SwitchOnHairDryer;
+import fr.sorbonne_u.components.hem2026e1.equipments.internetBox.BoxConfigurationI;
+import fr.sorbonne_u.components.hem2026e2.equipments.internetBox.mil.BoxElectricityModel;
+import fr.sorbonne_u.components.hem2026e2.equipments.internetBox.mil.BoxUnitTesterModel;
+import fr.sorbonne_u.components.hem2026e2.equipments.internetBox.mil.events.ResumeBox;
+import fr.sorbonne_u.components.hem2026e2.equipments.internetBox.mil.events.SetModeBox;
+import fr.sorbonne_u.components.hem2026e2.equipments.internetBox.mil.events.SetModeBox.ModeValue;
+import fr.sorbonne_u.components.hem2026e2.equipments.internetBox.mil.events.SuspendBox;
+import fr.sorbonne_u.components.hem2026e2.equipments.internetBox.mil.events.SwitchOffBox;
+import fr.sorbonne_u.components.hem2026e2.equipments.internetBox.mil.events.SwitchOnBox;
 import fr.sorbonne_u.components.hem2026e2.equipments.heater.mil.HeaterElectricityModel;
 import fr.sorbonne_u.components.hem2026e2.equipments.heater.mil.HeaterInternalTemperatureModel;
 import fr.sorbonne_u.components.hem2026e2.equipments.heater.mil.HeaterUnitTesterModel;
@@ -230,6 +239,24 @@ public class			RunFunctionalTestGlobalSimulation
 							GlobalSimulationConfigurationI.TIME_UNIT,
 							null));
 
+			// Internet box models (both are atomic HIOA models: the tester
+			// imports the intensity of the box)
+
+			atomicModelDescriptors.put(
+					BoxElectricityModel.URI,
+					AtomicHIOA_Descriptor.create(
+							BoxElectricityModel.class,
+							BoxElectricityModel.URI,
+							GlobalSimulationConfigurationI.TIME_UNIT,
+							null));
+			atomicModelDescriptors.put(
+					BoxUnitTesterModel.URI,
+					AtomicHIOA_Descriptor.create(
+							BoxUnitTesterModel.class,
+							BoxUnitTesterModel.URI,
+							GlobalSimulationConfigurationI.TIME_UNIT,
+							null));
+
 			// Heater models
 
 			atomicModelDescriptors.put(
@@ -367,6 +394,8 @@ public class			RunFunctionalTestGlobalSimulation
 			Set<String> submodels = new HashSet<String>();
 			submodels.add(HairDryerElectricityModel.URI);
 			submodels.add(HairDryerUnitTesterModel.URI);
+			submodels.add(BoxElectricityModel.URI);
+			submodels.add(BoxUnitTesterModel.URI);
 			submodels.add(HeaterElectricityModel.URI);
 			submodels.add(HeaterInternalTemperatureModel.URI);
 			submodels.add(HeaterUnitTesterModel.URI);
@@ -417,6 +446,34 @@ public class			RunFunctionalTestGlobalSimulation
 				new EventSink[] {
 					new EventSink(HairDryerElectricityModel.URI,
 								  SetLowHairDryer.class)
+				});
+
+			// Internet box events
+
+			connections.put(
+				new EventSource(BoxUnitTesterModel.URI, SwitchOnBox.class),
+				new EventSink[] {
+					new EventSink(BoxElectricityModel.URI, SwitchOnBox.class)
+				});
+			connections.put(
+				new EventSource(BoxUnitTesterModel.URI, SwitchOffBox.class),
+				new EventSink[] {
+					new EventSink(BoxElectricityModel.URI, SwitchOffBox.class)
+				});
+			connections.put(
+				new EventSource(BoxUnitTesterModel.URI, SetModeBox.class),
+				new EventSink[] {
+					new EventSink(BoxElectricityModel.URI, SetModeBox.class)
+				});
+			connections.put(
+				new EventSource(BoxUnitTesterModel.URI, SuspendBox.class),
+				new EventSink[] {
+					new EventSink(BoxElectricityModel.URI, SuspendBox.class)
+				});
+			connections.put(
+				new EventSource(BoxUnitTesterModel.URI, ResumeBox.class),
+				new EventSink[] {
+					new EventSink(BoxElectricityModel.URI, ResumeBox.class)
 				});
 
 			// Heater events
@@ -637,6 +694,17 @@ public class			RunFunctionalTestGlobalSimulation
 				});
 			bindings.put(
 				new VariableSource("currentIntensity", Double.class,
+								   BoxElectricityModel.URI),
+				new VariableSink[] {
+					new VariableSink("currentIntensity", Double.class,
+									 "currentBoxIntensity", Double.class,
+									 ElectricMeterElectricityModel.URI),
+					new VariableSink("currentIntensity", Double.class,
+									 "currentBoxIntensity", Double.class,
+									 BoxUnitTesterModel.URI)
+				});
+			bindings.put(
+				new VariableSource("currentIntensity", Double.class,
 								   HeaterElectricityModel.URI),
 				new VariableSink[] {
 					new VariableSink("currentIntensity", Double.class,
@@ -685,6 +753,11 @@ public class			RunFunctionalTestGlobalSimulation
 			HairDryerElectricityModel.DEBUG = false;
 			HairDryerUnitTesterModel.VERBOSE = false;
 			HairDryerUnitTesterModel.DEBUG = false;
+
+			BoxElectricityModel.VERBOSE = true;
+			BoxElectricityModel.DEBUG = false;
+			BoxUnitTesterModel.VERBOSE = false;
+			BoxUnitTesterModel.DEBUG = false;
 
 			HeaterElectricityModel.VERBOSE = true;
 			HeaterElectricityModel.DEBUG = false;
@@ -813,6 +886,24 @@ public class			RunFunctionalTestGlobalSimulation
 		Time heaterSetPower =
 				heaterHeatTime2.
 						add(new Duration(30.0/60.0, TimeUnit.HOURS));	// 08:30
+		Time boxSwitchOnTime =
+				GlobalSimulationConfigurationI.START_TIME.
+						add(new Duration(3.0, TimeUnit.HOURS));			// 09:00
+		Time boxSetMode3Time =
+				GlobalSimulationConfigurationI.START_TIME.
+						add(new Duration(4.0, TimeUnit.HOURS));			// 10:00
+		Time boxSuspendTime =
+				GlobalSimulationConfigurationI.START_TIME.
+						add(new Duration(6.0, TimeUnit.HOURS));			// 12:00
+		Time boxResumeTime =
+				GlobalSimulationConfigurationI.START_TIME.
+						add(new Duration(7.0, TimeUnit.HOURS));			// 13:00
+		Time boxSetMode1Time =
+				GlobalSimulationConfigurationI.START_TIME.
+						add(new Duration(8.0, TimeUnit.HOURS));			// 14:00
+		Time boxSwitchOffTime =
+				GlobalSimulationConfigurationI.START_TIME.
+						add(new Duration(9.0, TimeUnit.HOURS));			// 15:00
 		Time hairDryerSwitchOnTime4 =
 				GlobalSimulationConfigurationI.START_TIME.
 						add(new Duration(10.0, TimeUnit.HOURS));		// 16:00
@@ -855,6 +946,33 @@ public class			RunFunctionalTestGlobalSimulation
 					ModelI.createRunParameterName(
 						HairDryerUnitTesterModel.URI,
 						HairDryerUnitTesterModel.SIMULATION_SCENARIO_RP_NAME),
+					scenario);
+
+				// run parameters for internet box models (step 1 constants)
+				simulationParameters.put(
+					ModelI.createRunParameterName(
+						BoxElectricityModel.URI,
+						BoxElectricityModel.MODE_1_POWER_RPNAME),
+					BoxConfigurationI.MODE_1_POWER.getData());
+				simulationParameters.put(
+					ModelI.createRunParameterName(
+						BoxElectricityModel.URI,
+						BoxElectricityModel.MODE_2_POWER_RPNAME),
+					BoxConfigurationI.MODE_2_POWER.getData());
+				simulationParameters.put(
+					ModelI.createRunParameterName(
+						BoxElectricityModel.URI,
+						BoxElectricityModel.MODE_3_POWER_RPNAME),
+					BoxConfigurationI.MODE_3_POWER.getData());
+				simulationParameters.put(
+					ModelI.createRunParameterName(
+						BoxElectricityModel.URI,
+						BoxElectricityModel.TENSION_RPNAME),
+					BoxConfigurationI.TENSION.getData());
+				simulationParameters.put(
+					ModelI.createRunParameterName(
+						BoxUnitTesterModel.URI,
+						BoxUnitTesterModel.SIMULATION_SCENARIO_RP_NAME),
 					scenario);
 
 				// run parameters for heater models
@@ -1194,6 +1312,68 @@ public class			RunFunctionalTestGlobalSimulation
 								ArrayList<EventI> ret = new ArrayList<>();
 								ret.add(new SetPowerHeater(
 													t, new PowerValue(880.0)));
+								return ret;
+							},
+							(m, t) -> {}),
+					// internet box: steps must stay in time order, so they
+					// are all placed between 08:30 and 16:00
+					new SimulationStep(
+							BoxUnitTesterModel.URI,
+							boxSwitchOnTime,
+							(m, t) -> {
+								ArrayList<EventI> ret = new ArrayList<>();
+								ret.add(new SwitchOnBox(t));
+								return ret;
+							},
+							(m, t) -> {}),
+					new SimulationStep(
+							BoxUnitTesterModel.URI,
+							boxSetMode3Time,
+							(m, t) -> {
+								ArrayList<EventI> ret = new ArrayList<>();
+								ret.add(new SetModeBox(
+										t,
+										new ModeValue(
+											BoxConfigurationI.MAX_MODE)));
+								return ret;
+							},
+							(m, t) -> {}),
+					new SimulationStep(
+							BoxUnitTesterModel.URI,
+							boxSuspendTime,
+							(m, t) -> {
+								ArrayList<EventI> ret = new ArrayList<>();
+								ret.add(new SuspendBox(t));
+								return ret;
+							},
+							(m, t) -> {}),
+					new SimulationStep(
+							BoxUnitTesterModel.URI,
+							boxResumeTime,
+							(m, t) -> {
+								ArrayList<EventI> ret = new ArrayList<>();
+								ret.add(new ResumeBox(t));
+								return ret;
+							},
+							(m, t) -> {}),
+					new SimulationStep(
+							BoxUnitTesterModel.URI,
+							boxSetMode1Time,
+							(m, t) -> {
+								ArrayList<EventI> ret = new ArrayList<>();
+								ret.add(new SetModeBox(
+										t,
+										new ModeValue(
+											BoxConfigurationI.MIN_MODE)));
+								return ret;
+							},
+							(m, t) -> {}),
+					new SimulationStep(
+							BoxUnitTesterModel.URI,
+							boxSwitchOffTime,
+							(m, t) -> {
+								ArrayList<EventI> ret = new ArrayList<>();
+								ret.add(new SwitchOffBox(t));
 								return ret;
 							},
 							(m, t) -> {}),
