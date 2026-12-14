@@ -28,6 +28,8 @@ import fr.sorbonne_u.components.hem2026.bases.parser.ControlAdapterParserXML;
 import fr.sorbonne_u.components.hem2026.bases.ControlAdapterGenerator;
 import fr.sorbonne_u.components.hem2026.bases.RegistrationCI;
 import fr.sorbonne_u.components.hem2026e1.equipments.washer.Washer;
+import fr.sorbonne_u.components.hem2026e1.equipments.internetBox.Box;
+import fr.sorbonne_u.components.hem2026e1.equipments.dehumidifier.Dehumidifier;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -159,6 +161,8 @@ public class MyHEM extends HEM {
         if (this.performTest) {
             this.scheduleRegistrationIntegrationTest();
             this.scheduleTestWasher();
+            this.scheduleTestBox();
+            this.scheduleTestDehumidifier();
         }
     }
 
@@ -290,9 +294,17 @@ public class MyHEM extends HEM {
         }, delay, TimeUnit.NANOSECONDS);
     }
 
+    protected Path resolveAdapterPath(String fileName) {
+        Path localPath = Paths.get("hem-adapter", fileName).toAbsolutePath();
+        if (Files.isRegularFile(localPath)) {
+            return localPath;
+        }
+        return Paths.get("ALASCA-etape-1", "HEM-2026-etape1-21092026-src", "hem-adapter", fileName).toAbsolutePath();
+    }
+
     protected void testRegistrationIntegration() throws Exception {
         String uid = "1A10000";
-        Path heaterPath = Paths.get("ALASCA-etape-1","HEM-2026-etape1-21092026-src", "hem-adapter","heaterci-descriptor.xml").toAbsolutePath();
+        Path heaterPath = this.resolveAdapterPath("heaterci-descriptor.xml");
         if (!Files.isRegularFile(heaterPath)) {
             throw new BCMRuntimeException( "The control adapter descriptor was not found: " + heaterPath);
         }
@@ -339,7 +351,7 @@ public class MyHEM extends HEM {
 
     protected void testWasher() throws Exception {
         this.logMessage("Washer tests start.");
-        Path washerPath = Paths.get("ALASCA-etape-1","HEM-2026-etape1-21092026-src", "hem-adapter","washerci-descriptor.xml").toAbsolutePath();
+        Path washerPath = this.resolveAdapterPath("washerci-descriptor.xml");
         if (!Files.isRegularFile(washerPath)) {
             throw new BCMRuntimeException( "The control adapter descriptor was not found: " + washerPath);
         }
@@ -496,5 +508,140 @@ public class MyHEM extends HEM {
         statistics.updateStatistics();
         statistics.statisticsReport(this);
         this.logMessage("Washer tests end.");
+    }
+
+    protected void scheduleTestBox() throws Exception {
+        Instant testStart = this.ac.getStartInstant().plusSeconds(3L);
+        long delay = this.ac.nanoDelayUntilInstant(testStart);
+        this.scheduleTaskOnComponent(new AbstractComponent.AbstractTask() {
+            @Override
+            public void run() {
+                try {
+                    testBox();
+                } catch (Exception e) {
+                    e.printStackTrace();
+                    throw new BCMRuntimeException("Error during Box test", e);
+                }
+            }
+        }, delay, TimeUnit.NANOSECONDS);
+    }
+
+    protected void testBox() throws Exception {
+        this.logMessage("Box dynamic adapter tests start.");
+        Path boxPath = this.resolveAdapterPath("boxci-descriptor.xml");
+        if (!Files.isRegularFile(boxPath)) {
+            throw new BCMRuntimeException("The control adapter descriptor was not found: " + boxPath);
+        }
+        TestsStatistics statistics = new TestsStatistics();
+        String boxUid = "1B10000";
+        try {
+            if (!this.registered(boxUid)) {
+                this.register(boxUid, Box.EXTERNAL_CONTROL_INBOUND_PORT_URI, boxPath.toString());
+            }
+            AdjustableOutboundPort boxop = this.EquipmentEnregistered.get(boxUid).outPort;
+
+            if (boxop.maxMode() != 3) statistics.incorrectResult();
+            statistics.updateStatistics();
+
+            if (boxop.currentMode() != 2) statistics.incorrectResult();
+            statistics.updateStatistics();
+
+            if (!boxop.upMode() || boxop.currentMode() != 3) statistics.incorrectResult();
+            statistics.updateStatistics();
+
+            if (!boxop.downMode() || boxop.currentMode() != 2) statistics.incorrectResult();
+            statistics.updateStatistics();
+
+            if (!boxop.setMode(1) || boxop.currentMode() != 1) statistics.incorrectResult();
+            statistics.updateStatistics();
+
+            if (boxop.getModeConsumption(3) != 15.0) statistics.incorrectResult();
+            statistics.updateStatistics();
+
+            if (!boxop.setMode(3) || !boxop.suspend() || !boxop.suspended()) statistics.incorrectResult();
+            statistics.updateStatistics();
+
+            if (boxop.emergency() != 0.0) statistics.incorrectResult();
+            statistics.updateStatistics();
+
+            if (!boxop.resume() || boxop.suspended() || boxop.currentMode() != 3) statistics.incorrectResult();
+            statistics.updateStatistics();
+
+            System.out.println("Box dynamic adapter tests passed successfully.");
+        } finally {
+            if (this.registered(boxUid)) {
+                this.unregister(boxUid);
+            }
+        }
+        statistics.statisticsReport(this);
+        this.logMessage("Box dynamic adapter tests end.");
+    }
+
+    protected void scheduleTestDehumidifier() throws Exception {
+        Instant testStart = this.ac.getStartInstant().plusSeconds(4L);
+        long delay = this.ac.nanoDelayUntilInstant(testStart);
+        this.scheduleTaskOnComponent(new AbstractComponent.AbstractTask() {
+            @Override
+            public void run() {
+                try {
+                    testDehumidifier();
+                } catch (Exception e) {
+                    e.printStackTrace();
+                    throw new BCMRuntimeException("Error during Dehumidifier test", e);
+                }
+            }
+        }, delay, TimeUnit.NANOSECONDS);
+    }
+
+    protected void testDehumidifier() throws Exception {
+        this.logMessage("Dehumidifier dynamic adapter tests start.");
+        Path dehumPath = this.resolveAdapterPath("dehumidifierci-descriptor.xml");
+        if (!Files.isRegularFile(dehumPath)) {
+            throw new BCMRuntimeException("The control adapter descriptor was not found: " + dehumPath);
+        }
+        TestsStatistics statistics = new TestsStatistics();
+        String dehumUid = "1D10000";
+        try {
+            if (!this.registered(dehumUid)) {
+                this.register(dehumUid, Dehumidifier.EXTERNAL_CONTROL_INBOUND_PORT_URI, dehumPath.toString());
+            }
+            AdjustableOutboundPort dehumop = this.EquipmentEnregistered.get(dehumUid).outPort;
+
+            if (dehumop.maxMode() != 5) statistics.incorrectResult();
+            statistics.updateStatistics();
+
+            if (dehumop.currentMode() != 5) statistics.incorrectResult();
+            statistics.updateStatistics();
+
+            if (!dehumop.downMode() || dehumop.currentMode() != 4) statistics.incorrectResult();
+            statistics.updateStatistics();
+
+            if (!dehumop.upMode() || dehumop.currentMode() != 5) statistics.incorrectResult();
+            statistics.updateStatistics();
+
+            if (!dehumop.setMode(3) || dehumop.currentMode() != 3) statistics.incorrectResult();
+            statistics.updateStatistics();
+
+            if (Math.abs(dehumop.getModeConsumption(3) - 330.0) > 1e-6) statistics.incorrectResult();
+            statistics.updateStatistics();
+
+            if (!dehumop.suspend() || !dehumop.suspended()) statistics.incorrectResult();
+            statistics.updateStatistics();
+
+            double em = dehumop.emergency();
+            if (em < 0.0 || em > 1.0) statistics.incorrectResult();
+            statistics.updateStatistics();
+
+            if (!dehumop.resume() || dehumop.suspended() || dehumop.currentMode() != 3) statistics.incorrectResult();
+            statistics.updateStatistics();
+
+            System.out.println("Dehumidifier dynamic adapter tests passed successfully (emergency=" + em + ").");
+        } finally {
+            if (this.registered(dehumUid)) {
+                this.unregister(dehumUid);
+            }
+        }
+        statistics.statisticsReport(this);
+        this.logMessage("Dehumidifier dynamic adapter tests end.");
     }
 }

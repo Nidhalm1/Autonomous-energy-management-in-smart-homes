@@ -54,6 +54,22 @@ import fr.sorbonne_u.components.hem2026e2.equipments.hairdryer.mil.events.SetHig
 import fr.sorbonne_u.components.hem2026e2.equipments.hairdryer.mil.events.SetLowHairDryer;
 import fr.sorbonne_u.components.hem2026e2.equipments.hairdryer.mil.events.SwitchOffHairDryer;
 import fr.sorbonne_u.components.hem2026e2.equipments.hairdryer.mil.events.SwitchOnHairDryer;
+import fr.sorbonne_u.components.hem2026e2.equipments.internetBox.mil.BoxElectricityModel;
+import fr.sorbonne_u.components.hem2026e2.equipments.internetBox.mil.BoxUnitTesterModel;
+import fr.sorbonne_u.components.hem2026e2.equipments.internetBox.mil.events.ResumeBox;
+import fr.sorbonne_u.components.hem2026e2.equipments.internetBox.mil.events.SetModeBox;
+import fr.sorbonne_u.components.hem2026e2.equipments.internetBox.mil.events.SuspendBox;
+import fr.sorbonne_u.components.hem2026e2.equipments.internetBox.mil.events.SwitchOffBox;
+import fr.sorbonne_u.components.hem2026e2.equipments.internetBox.mil.events.SwitchOnBox;
+import fr.sorbonne_u.components.hem2026e2.equipments.dehumidifier.mil.DehumidifierElectricityModel;
+import fr.sorbonne_u.components.hem2026e2.equipments.dehumidifier.mil.DehumidifierHumidityModel;
+import fr.sorbonne_u.components.hem2026e2.equipments.dehumidifier.mil.DehumidifierUnitTesterModel;
+import fr.sorbonne_u.components.hem2026e2.equipments.dehumidifier.mil.ExternalHumidityModel;
+import fr.sorbonne_u.components.hem2026e2.equipments.dehumidifier.mil.events.Dehumidify;
+import fr.sorbonne_u.components.hem2026e2.equipments.dehumidifier.mil.events.DoNotDehumidify;
+import fr.sorbonne_u.components.hem2026e2.equipments.dehumidifier.mil.events.SetPowerDehumidifier;
+import fr.sorbonne_u.components.hem2026e2.equipments.dehumidifier.mil.events.SwitchOffDehumidifier;
+import fr.sorbonne_u.components.hem2026e2.equipments.dehumidifier.mil.events.SwitchOnDehumidifier;
 import fr.sorbonne_u.components.hem2026e2.equipments.heater.mil.HeaterElectricityModel;
 import fr.sorbonne_u.components.hem2026e2.equipments.heater.mil.HeaterInternalTemperatureModel;
 import fr.sorbonne_u.components.hem2026e2.equipments.heater.mil.HeaterUnitTesterModel;
@@ -224,6 +240,60 @@ public class			RunFunctionalTestGlobal_RT_Simulation
 							null,
 							GlobalSimulationConfigurationI.ACCELERATION_FACTOR));
 
+			// Internet box models
+
+			atomicModelDescriptors.put(
+					BoxElectricityModel.URI,
+					RTAtomicHIOA_Descriptor.create(
+							BoxElectricityModel.class,
+							BoxElectricityModel.URI,
+							GlobalSimulationConfigurationI.TIME_UNIT,
+							null,
+							GlobalSimulationConfigurationI.ACCELERATION_FACTOR));
+			atomicModelDescriptors.put(
+					BoxUnitTesterModel.URI,
+					RTAtomicHIOA_Descriptor.create(
+							BoxUnitTesterModel.class,
+							BoxUnitTesterModel.URI,
+							GlobalSimulationConfigurationI.TIME_UNIT,
+							null,
+							GlobalSimulationConfigurationI.ACCELERATION_FACTOR));
+
+			// Dehumidifier models
+
+			atomicModelDescriptors.put(
+					DehumidifierElectricityModel.URI,
+					RTAtomicHIOA_Descriptor.create(
+							DehumidifierElectricityModel.class,
+							DehumidifierElectricityModel.URI,
+							GlobalSimulationConfigurationI.TIME_UNIT,
+							null,
+							GlobalSimulationConfigurationI.ACCELERATION_FACTOR));
+			atomicModelDescriptors.put(
+					DehumidifierHumidityModel.URI,
+					RTAtomicHIOA_Descriptor.create(
+							DehumidifierHumidityModel.class,
+							DehumidifierHumidityModel.URI,
+							GlobalSimulationConfigurationI.TIME_UNIT,
+							null,
+							GlobalSimulationConfigurationI.ACCELERATION_FACTOR));
+			atomicModelDescriptors.put(
+					ExternalHumidityModel.URI,
+					RTAtomicHIOA_Descriptor.create(
+							ExternalHumidityModel.class,
+							ExternalHumidityModel.URI,
+							GlobalSimulationConfigurationI.TIME_UNIT,
+							null,
+							GlobalSimulationConfigurationI.ACCELERATION_FACTOR));
+			atomicModelDescriptors.put(
+					DehumidifierUnitTesterModel.URI,
+					RTAtomicModelDescriptor.create(
+							DehumidifierUnitTesterModel.class,
+							DehumidifierUnitTesterModel.URI,
+							GlobalSimulationConfigurationI.TIME_UNIT,
+							null,
+							GlobalSimulationConfigurationI.ACCELERATION_FACTOR));
+
 			// Heater models
 
 			atomicModelDescriptors.put(
@@ -375,6 +445,12 @@ public class			RunFunctionalTestGlobal_RT_Simulation
 			Set<String> submodels = new HashSet<String>();
 			submodels.add(HairDryerElectricityModel.URI);
 			submodels.add(HairDryerUnitTesterModel.URI);
+			submodels.add(BoxElectricityModel.URI);
+			submodels.add(BoxUnitTesterModel.URI);
+			submodels.add(DehumidifierElectricityModel.URI);
+			submodels.add(DehumidifierHumidityModel.URI);
+			submodels.add(ExternalHumidityModel.URI);
+			submodels.add(DehumidifierUnitTesterModel.URI);
 			submodels.add(HeaterElectricityModel.URI);
 			submodels.add(HeaterInternalTemperatureModel.URI);
 			submodels.add(HeaterUnitTesterModel.URI);
@@ -425,6 +501,65 @@ public class			RunFunctionalTestGlobal_RT_Simulation
 				new EventSink[] {
 					new EventSink(HairDryerElectricityModel.URI,
 								  SetLowHairDryer.class)
+				});
+
+			// Internet box events
+
+			connections.put(
+				new EventSource(BoxUnitTesterModel.URI, SwitchOnBox.class),
+				new EventSink[] {
+					new EventSink(BoxElectricityModel.URI, SwitchOnBox.class)
+				});
+			connections.put(
+				new EventSource(BoxUnitTesterModel.URI, SwitchOffBox.class),
+				new EventSink[] {
+					new EventSink(BoxElectricityModel.URI, SwitchOffBox.class)
+				});
+			connections.put(
+				new EventSource(BoxUnitTesterModel.URI, SetModeBox.class),
+				new EventSink[] {
+					new EventSink(BoxElectricityModel.URI, SetModeBox.class)
+				});
+			connections.put(
+				new EventSource(BoxUnitTesterModel.URI, SuspendBox.class),
+				new EventSink[] {
+					new EventSink(BoxElectricityModel.URI, SuspendBox.class)
+				});
+			connections.put(
+				new EventSource(BoxUnitTesterModel.URI, ResumeBox.class),
+				new EventSink[] {
+					new EventSink(BoxElectricityModel.URI, ResumeBox.class)
+				});
+
+			// Dehumidifier events
+
+			connections.put(
+				new EventSource(DehumidifierUnitTesterModel.URI, SwitchOnDehumidifier.class),
+				new EventSink[] {
+					new EventSink(DehumidifierElectricityModel.URI, SwitchOnDehumidifier.class)
+				});
+			connections.put(
+				new EventSource(DehumidifierUnitTesterModel.URI, SwitchOffDehumidifier.class),
+				new EventSink[] {
+					new EventSink(DehumidifierElectricityModel.URI, SwitchOffDehumidifier.class),
+					new EventSink(DehumidifierHumidityModel.URI, SwitchOffDehumidifier.class)
+				});
+			connections.put(
+				new EventSource(DehumidifierUnitTesterModel.URI, Dehumidify.class),
+				new EventSink[] {
+					new EventSink(DehumidifierElectricityModel.URI, Dehumidify.class),
+					new EventSink(DehumidifierHumidityModel.URI, Dehumidify.class)
+				});
+			connections.put(
+				new EventSource(DehumidifierUnitTesterModel.URI, DoNotDehumidify.class),
+				new EventSink[] {
+					new EventSink(DehumidifierElectricityModel.URI, DoNotDehumidify.class),
+					new EventSink(DehumidifierHumidityModel.URI, DoNotDehumidify.class)
+				});
+			connections.put(
+				new EventSource(DehumidifierUnitTesterModel.URI, SetPowerDehumidifier.class),
+				new EventSink[] {
+					new EventSink(DehumidifierElectricityModel.URI, SetPowerDehumidifier.class)
 				});
 
 			// Heater events
@@ -646,6 +781,39 @@ public class			RunFunctionalTestGlobal_RT_Simulation
 				});
 			bindings.put(
 				new VariableSource("currentIntensity", Double.class,
+								   BoxElectricityModel.URI),
+				new VariableSink[] {
+					new VariableSink("currentIntensity", Double.class,
+									 "currentBoxIntensity", Double.class,
+									 ElectricMeterElectricityModel.URI),
+					new VariableSink("currentIntensity", Double.class,
+									 "currentBoxIntensity", Double.class,
+									 BoxUnitTesterModel.URI)
+				});
+			bindings.put(
+				new VariableSource("currentIntensity", Double.class,
+								   DehumidifierElectricityModel.URI),
+				new VariableSink[] {
+					new VariableSink("currentIntensity", Double.class,
+									 "currentDehumidifierIntensity", Double.class,
+									 ElectricMeterElectricityModel.URI)
+				});
+			bindings.put(
+				new VariableSource("currentDehumidifyingPower", Double.class,
+								   DehumidifierElectricityModel.URI),
+				new VariableSink[] {
+					new VariableSink("currentDehumidifyingPower", Double.class,
+									 DehumidifierHumidityModel.URI)
+				});
+			bindings.put(
+				new VariableSource("externalHumidity", Double.class,
+								   ExternalHumidityModel.URI),
+				new VariableSink[] {
+					new VariableSink("externalHumidity", Double.class,
+									 DehumidifierHumidityModel.URI)
+				});
+			bindings.put(
+				new VariableSource("currentIntensity", Double.class,
 								   HeaterElectricityModel.URI),
 				new VariableSink[] {
 					new VariableSink("currentIntensity", Double.class,
@@ -698,6 +866,18 @@ public class			RunFunctionalTestGlobal_RT_Simulation
 			HairDryerElectricityModel.DEBUG = false;
 			HairDryerUnitTesterModel.VERBOSE = false;
 			HairDryerUnitTesterModel.DEBUG = false;
+
+			BoxElectricityModel.VERBOSE = true;
+			BoxElectricityModel.DEBUG = false;
+			BoxUnitTesterModel.VERBOSE = false;
+			BoxUnitTesterModel.DEBUG = false;
+
+			DehumidifierElectricityModel.VERBOSE = true;
+			DehumidifierElectricityModel.DEBUG = false;
+			DehumidifierHumidityModel.VERBOSE = false;
+			DehumidifierHumidityModel.DEBUG = false;
+			DehumidifierUnitTesterModel.VERBOSE = false;
+			DehumidifierUnitTesterModel.DEBUG = false;
 
 			HeaterElectricityModel.VERBOSE = true;
 			HeaterElectricityModel.DEBUG = false;

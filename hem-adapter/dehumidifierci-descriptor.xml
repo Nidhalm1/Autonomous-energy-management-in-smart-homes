@@ -1,0 +1,174 @@
+<control-adapter
+    xmlns="http://www.sorbonne-universite.fr/alasca/control-adapter"
+    uid="1D10000"
+    offered="fr.sorbonne_u.components.hem2026e1.equipments.dehumidifier.DehumidifierExternalControlJava4CI">
+  <consumption min="0.0" nominal="330.0" max="660.0"/>
+  <required>fr.sorbonne_u.exceptions.PreconditionException</required>
+  <required>fr.sorbonne_u.components.hem2026e1.equipments.dehumidifier.DehumidifierExternalControlJava4CI</required>
+  <instance-var modifiers="protected static" type="int" name="MAX_MODE"
+                static-init="5"/>
+  <instance-var modifiers="protected static" type="double"
+                name="MAX_ADMISSIBLE_HUMIDITY" static-init="80.0"/>
+  <instance-var modifiers="protected static" type="double"
+                name="MAX_ADMISSIBLE_DELTA" static-init="20.0"/>
+  <instance-var modifiers="protected" type="int" name="currentMode"
+                static-init="MAX_MODE"/>
+  <instance-var modifiers="protected" type="boolean" name="isSuspended"
+                static-init="false"/>
+  <internal modifiers="protected" type="double" name="computePowerLevel">
+    <parameter type="int" name="mode"/>
+    <thrown>java.lang.Exception</thrown>
+    <body equipmentRef="dehumidifier">
+      if (mode &lt;= 0 || mode &gt; MAX_MODE) {
+        throw new fr.sorbonne_u.exceptions.PreconditionException("mode &gt; 0 &amp;&amp; mode &lt;= MAX_MODE");
+      }
+      double maxPowerLevel = dehumidifier.getMaxPowerLevelJava4();
+      return (mode - 1) * maxPowerLevel / (MAX_MODE - 1);
+    </body>
+  </internal>
+  <internal modifiers="protected" type="void" name="setPowerLevel">
+    <parameter type="double" name="newPowerLevel"/>
+    <thrown>java.lang.Exception</thrown>
+    <body equipmentRef="dehumidifier">
+      if (newPowerLevel &lt; 0.0) {
+        throw new fr.sorbonne_u.exceptions.PreconditionException("newPowerLevel &gt;= 0.0");
+      }
+      double maxPowerLevel = dehumidifier.getMaxPowerLevelJava4();
+      if (newPowerLevel &gt; maxPowerLevel) {
+        newPowerLevel = maxPowerLevel;
+      }
+      dehumidifier.setCurrentPowerLevelJava4(newPowerLevel);
+    </body>
+  </internal>
+  <internal modifiers="protected" type="void" name="computeAndSetNewPowerLevel">
+    <parameter type="int" name="newMode"/>
+    <thrown>java.lang.Exception</thrown>
+    <body equipmentRef="dehumidifier">
+      if (newMode &lt;= 0 || newMode &gt; MAX_MODE) {
+        throw new fr.sorbonne_u.exceptions.PreconditionException("newMode &gt; 0 &amp;&amp; newMode &lt;= MAX_MODE");
+      }
+      double newPowerLevel = computePowerLevel(newMode);
+      setPowerLevel(newPowerLevel);
+    </body>
+  </internal>
+  <maxMode>
+    <body>return MAX_MODE;</body>
+  </maxMode>
+  <upMode>
+    <body>
+      if (isSuspended) {
+        throw new fr.sorbonne_u.exceptions.PreconditionException("!suspended()");
+      }
+      if (currentMode &gt;= MAX_MODE) {
+        throw new fr.sorbonne_u.exceptions.PreconditionException("currentMode() &lt; MAX_MODE");
+      }
+      try {
+        computeAndSetNewPowerLevel(currentMode + 1);
+        currentMode++;
+      } catch (Exception e) {
+        return false;
+      }
+      return true;
+    </body>
+  </upMode>
+  <downMode>
+    <body>
+      if (isSuspended) {
+        throw new fr.sorbonne_u.exceptions.PreconditionException("!suspended()");
+      }
+      if (currentMode &lt;= 1) {
+        throw new fr.sorbonne_u.exceptions.PreconditionException("currentMode() &gt; 1");
+      }
+      try {
+        computeAndSetNewPowerLevel(currentMode - 1);
+        currentMode--;
+      } catch (Exception e) {
+        return false;
+      }
+      return true;
+    </body>
+  </downMode>
+  <setMode>
+    <parameter name="modeIndex"/>
+    <body>
+      if (isSuspended) {
+        throw new fr.sorbonne_u.exceptions.PreconditionException("!suspended()");
+      }
+      if (modeIndex &lt;= 0 || modeIndex &gt; MAX_MODE) {
+        throw new fr.sorbonne_u.exceptions.PreconditionException("modeIndex &gt; 0 &amp;&amp; modeIndex &lt;= maxMode()");
+      }
+      try {
+        computeAndSetNewPowerLevel(modeIndex);
+        currentMode = modeIndex;
+      } catch (Exception e) {
+        return false;
+      }
+      return true;
+    </body>
+  </setMode>
+  <currentMode>
+    <body>
+      if (isSuspended) {
+        throw new fr.sorbonne_u.exceptions.PreconditionException("!suspended()");
+      }
+      return currentMode;
+    </body>
+  </currentMode>
+  <getModeConsumption>
+    <parameter name="modeIndex"/>
+    <body>
+      return computePowerLevel(modeIndex);
+    </body>
+  </getModeConsumption>
+  <suspended>
+    <body>return isSuspended;</body>
+  </suspended>
+  <suspend>
+    <body equipmentRef="dehumidifier">
+      if (isSuspended) {
+        throw new fr.sorbonne_u.exceptions.PreconditionException("!suspended()");
+      }
+      try {
+        dehumidifier.setCurrentPowerLevelJava4(0.0);
+        isSuspended = true;
+      } catch (Exception e) {
+        return false;
+      }
+      return true;
+    </body>
+  </suspend>
+  <resume>
+    <body equipmentRef="dehumidifier">
+      if (!isSuspended) {
+        throw new fr.sorbonne_u.exceptions.PreconditionException("suspended()");
+      }
+      try {
+        computeAndSetNewPowerLevel(currentMode);
+        isSuspended = false;
+      } catch (Exception e) {
+        return false;
+      }
+      return true;
+    </body>
+  </resume>
+  <emergency>
+    <body equipmentRef="dehumidifier">
+      if (!isSuspended) {
+        throw new fr.sorbonne_u.exceptions.PreconditionException("suspended()");
+      }
+      double currentHumidity = dehumidifier.getCurrentHumidityJava4();
+      double targetHumidity = dehumidifier.getTargetHumidityJava4();
+      double delta = currentHumidity - targetHumidity;
+      double ret = 0.0;
+      if (delta &lt;= 0.0) {
+        ret = 0.0;
+      } else if (currentHumidity &gt;= MAX_ADMISSIBLE_HUMIDITY ||
+                 delta &gt;= MAX_ADMISSIBLE_DELTA) {
+        ret = 1.0;
+      } else {
+        ret = delta / MAX_ADMISSIBLE_DELTA;
+      }
+      return ret;
+    </body>
+  </emergency>
+</control-adapter>

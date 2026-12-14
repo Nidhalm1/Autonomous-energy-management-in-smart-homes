@@ -44,8 +44,10 @@ import fr.sorbonne_u.components.hem2026e1.equipments.cooktop.CookTop;
 import fr.sorbonne_u.components.hem2026e1.equipments.cooktop.CookTopTester;
 import fr.sorbonne_u.components.hem2026e1.equipments.washer.Washer;
 import fr.sorbonne_u.components.hem2026e1.equipments.washer.WasherTester;
-import fr.sorbonne_u.components.hem2026e1.equipments.internetBox.InternetBox;
+import fr.sorbonne_u.components.hem2026e1.equipments.internetBox.Box;
 import fr.sorbonne_u.components.hem2026e1.equipments.internetBox.BoxUnitTester;
+import fr.sorbonne_u.components.hem2026e1.equipments.dehumidifier.Dehumidifier;
+import fr.sorbonne_u.components.hem2026e1.equipments.dehumidifier.DehumidifierUnitTester;
 import fr.sorbonne_u.components.hem2026e1.equipments.hem.HEM;
 import fr.sorbonne_u.components.hem2026e1.equipments.hem.MyHEM;
 import fr.sorbonne_u.components.hem2026e1.equipments.meter.ElectricMeter;
@@ -260,9 +262,16 @@ extends		AbstractCVM
 		BoxUnitTester.VERBOSE = true;
 		BoxUnitTester.X_RELATIVE_POSITION = 0;
 		BoxUnitTester.Y_RELATIVE_POSITION = 4;
-		InternetBox.VERBOSE = true;
-		InternetBox.X_RELATIVE_POSITION = 1;
-		InternetBox.Y_RELATIVE_POSITION = 4;
+		Box.VERBOSE = true;
+		Box.X_RELATIVE_POSITION = 1;
+		Box.Y_RELATIVE_POSITION = 4;
+
+		DehumidifierUnitTester.VERBOSE = true;
+		DehumidifierUnitTester.X_RELATIVE_POSITION = 2;
+		DehumidifierUnitTester.Y_RELATIVE_POSITION = 4;
+		Dehumidifier.VERBOSE = true;
+		Dehumidifier.X_RELATIVE_POSITION = 3;
+		Dehumidifier.Y_RELATIVE_POSITION = 4;
 
 		assert	CVMIntegrationTest.implementationInvariants(this) :
 				new InvariantException(
@@ -349,10 +358,17 @@ extends		AbstractCVM
 				new Object[]{false});
 
 		AbstractComponent.createComponent(
-				InternetBox.class.getCanonicalName(),
+				Box.class.getCanonicalName(),
 				new Object[]{});
 		AbstractComponent.createComponent(
 				BoxUnitTester.class.getCanonicalName(),
+				new Object[]{false});
+
+		AbstractComponent.createComponent(
+				Dehumidifier.class.getCanonicalName(),
+				new Object[]{});
+		AbstractComponent.createComponent(
+				DehumidifierUnitTester.class.getCanonicalName(),
 				new Object[]{false});
 
 		AbstractComponent.createComponent(

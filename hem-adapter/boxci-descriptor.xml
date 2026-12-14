@@ -1,0 +1,145 @@
+<control-adapter
+    xmlns="http://www.sorbonne-universite.fr/alasca/control-adapter"
+    uid="1B10000"
+    offered="fr.sorbonne_u.components.hem2026e1.equipments.internetBox.BoxExternalControlJava4CI">
+  <consumption min="5.0" nominal="10.0" max="15.0"/>
+  <required>fr.sorbonne_u.exceptions.PreconditionException</required>
+  <required>fr.sorbonne_u.components.hem2026e1.equipments.internetBox.BoxExternalControlJava4CI</required>
+  <instance-var modifiers="protected static" type="int" name="MAX_MODE"
+                static-init="3"/>
+  <instance-var modifiers="protected static" type="int" name="SUSPENDED_MODE"
+                static-init="1"/>
+  <instance-var modifiers="protected" type="boolean" name="isSuspended"
+                static-init="false"/>
+  <instance-var modifiers="protected" type="int" name="modeBeforeSuspension"
+                static-init="2"/>
+  <maxMode>
+    <body>return MAX_MODE;</body>
+  </maxMode>
+  <upMode>
+    <body equipmentRef="box">
+      if (isSuspended) {
+        throw new fr.sorbonne_u.exceptions.PreconditionException("!suspended()");
+      }
+      if (currentMode() &gt;= maxMode()) {
+        throw new fr.sorbonne_u.exceptions.PreconditionException("currentMode() &lt; maxMode()");
+      }
+      try {
+        if (!box.on()) {
+          return false;
+        }
+        box.setMode(box.getMode() + 1);
+      } catch (Exception e) {
+        return false;
+      }
+      return true;
+    </body>
+  </upMode>
+  <downMode>
+    <body equipmentRef="box">
+      if (isSuspended) {
+        throw new fr.sorbonne_u.exceptions.PreconditionException("!suspended()");
+      }
+      if (currentMode() &lt;= 1) {
+        throw new fr.sorbonne_u.exceptions.PreconditionException("currentMode() &gt; 1");
+      }
+      try {
+        if (!box.on()) {
+          return false;
+        }
+        box.setMode(box.getMode() - 1);
+      } catch (Exception e) {
+        return false;
+      }
+      return true;
+    </body>
+  </downMode>
+  <setMode>
+    <parameter name="modeIndex"/>
+    <body equipmentRef="box">
+      if (isSuspended) {
+        throw new fr.sorbonne_u.exceptions.PreconditionException("!suspended()");
+      }
+      if (modeIndex &lt;= 0 || modeIndex &gt; maxMode()) {
+        throw new fr.sorbonne_u.exceptions.PreconditionException("modeIndex &gt; 0 &amp;&amp; modeIndex &lt;= maxMode()");
+      }
+      try {
+        if (!box.on()) {
+          return false;
+        }
+        box.setMode(modeIndex);
+      } catch (Exception e) {
+        return false;
+      }
+      return true;
+    </body>
+  </setMode>
+  <currentMode>
+    <body equipmentRef="box">
+      if (isSuspended) {
+        throw new fr.sorbonne_u.exceptions.PreconditionException("!suspended()");
+      }
+      return box.getMode();
+    </body>
+  </currentMode>
+  <getModeConsumption>
+    <parameter name="modeIndex"/>
+    <body>
+      if (modeIndex &lt;= 0 || modeIndex &gt; maxMode()) {
+        throw new fr.sorbonne_u.exceptions.PreconditionException("modeIndex &gt; 0 &amp;&amp; modeIndex &lt;= maxMode()");
+      }
+      if (modeIndex == 1) {
+        return 5.0;
+      } else if (modeIndex == 2) {
+        return 10.0;
+      } else {
+        return 15.0;
+      }
+    </body>
+  </getModeConsumption>
+  <suspended>
+    <body>return isSuspended;</body>
+  </suspended>
+  <suspend>
+    <body equipmentRef="box">
+      if (isSuspended) {
+        throw new fr.sorbonne_u.exceptions.PreconditionException("!suspended()");
+      }
+      try {
+        if (!box.on()) {
+          return false;
+        }
+        modeBeforeSuspension = box.getMode();
+        box.setMode(SUSPENDED_MODE);
+        isSuspended = true;
+      } catch (Exception e) {
+        return false;
+      }
+      return true;
+    </body>
+  </suspend>
+  <resume>
+    <body equipmentRef="box">
+      if (!isSuspended) {
+        throw new fr.sorbonne_u.exceptions.PreconditionException("suspended()");
+      }
+      try {
+        if (box.on()) {
+          box.setMode(modeBeforeSuspension);
+        }
+        isSuspended = false;
+      } catch (Exception e) {
+        return false;
+      }
+      return true;
+    </body>
+  </resume>
+  <emergency>
+    <body>
+      if (!isSuspended) {
+        throw new fr.sorbonne_u.exceptions.PreconditionException("suspended()");
+      }
+      return 0.0;
+    </body>
+  </emergency>
+</control-adapter>

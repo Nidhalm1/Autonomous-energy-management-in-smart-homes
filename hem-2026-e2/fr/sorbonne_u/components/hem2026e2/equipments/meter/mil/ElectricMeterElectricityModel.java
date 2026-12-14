@@ -132,6 +132,8 @@ import java.text.NumberFormat;
 	 						type = Double.class),
 	 @ModelImportedVariable(name = "currentBoxIntensity",
 	 						type = Double.class),
+	 @ModelImportedVariable(name = "currentDehumidifierIntensity",
+	 						type = Double.class),
 	 @ModelImportedVariable(name = "solarPanelOutputPower",
 	 						type = Double.class),
 	 @ModelImportedVariable(name = "batteriesInputPower",
@@ -220,6 +222,9 @@ extends		AtomicHIOA
 	/** current intensity of the internet box in amperes.					*/
 	@ImportedVariable(type = Double.class)
 	protected Value<Double>			currentBoxIntensity;
+	/** current intensity of the dehumidifier in amperes.					*/
+	@ImportedVariable(type = Double.class)
+	protected Value<Double>			currentDehumidifierIntensity;
 
 	/** current total power production of the house in the power unit
 	 *  defined by the electric meter.										*/
@@ -307,6 +312,20 @@ extends		AtomicHIOA
 				"currentHairDryerIntensity == null || !i "
 				+ "currentHairDryerIntensity.isInitialised() || "
 				+ "currentHairDryerIntensity.getValue() >= 0.0");
+		ret &= AssertionChecking.checkImplementationInvariant(
+				instance.currentBoxIntensity == null ||
+					!instance.currentBoxIntensity.isInitialised() ||
+						instance.currentBoxIntensity.getValue() >= 0.0,
+				ElectricMeterElectricityModel.class,
+				instance,
+				"currentBoxIntensity == null || !currentBoxIntensity.isInitialised() || currentBoxIntensity.getValue() >= 0.0");
+		ret &= AssertionChecking.checkImplementationInvariant(
+				instance.currentDehumidifierIntensity == null ||
+					!instance.currentDehumidifierIntensity.isInitialised() ||
+						instance.currentDehumidifierIntensity.getValue() >= 0.0,
+				ElectricMeterElectricityModel.class,
+				instance,
+				"currentDehumidifierIntensity == null || !currentDehumidifierIntensity.isInitialised() || currentDehumidifierIntensity.getValue() >= 0.0");
 		ret &= AssertionChecking.checkImplementationInvariant(
 				instance.currentIntensity != null &&
 					(!instance.currentIntensity.isInitialised() ||
@@ -483,7 +502,8 @@ extends		AtomicHIOA
 		return this.batteriesInputPower.getValue()
 					+ this.currentHairDryerIntensity.getValue()
 						+ this.currentHeaterIntensity.getValue()
-							+ this.currentBoxIntensity.getValue();
+							+ this.currentBoxIntensity.getValue()
+								+ this.currentDehumidifierIntensity.getValue();
 	}
 
 	/**
@@ -567,7 +587,8 @@ extends		AtomicHIOA
 				&& this.batteriesInputPower.isInitialised()
 				&& this.currentHairDryerIntensity.isInitialised()
 				&& this.currentHeaterIntensity.isInitialised()
-				&& this.currentBoxIntensity.isInitialised()) {
+				&& this.currentBoxIntensity.isInitialised()
+				&& this.currentDehumidifierIntensity.isInitialised()) {
 			double i = this.computeTotalIntensity();
 			this.currentIntensity.initialise(i);
 			this.cumulativeConsumption.initialise(0.0);
